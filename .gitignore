@@ -1,0 +1,16 @@
+.env
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/
+.codex/
+.agents/
+.serena/
+.playwright-mcp/
+mockups/
+installation/
+docs/sample_data/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+
