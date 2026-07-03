@@ -7,7 +7,7 @@ A Joomla 5.x site module that displays one configurable safety or club tip at a 
 ## Documentation
 
 - [docs/idea.md](docs/idea.md) — the original concept.
-- [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) — the selected design (Ocean Banner), data format, rotation/collapse behavior, decisions, and remaining open questions.
+- [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) — the selected design (Ocean Banner), data format, rotation/collapse behavior, and all decisions (every open question is resolved).
 - [docs/execution_plan.md](docs/execution_plan.md) — phased plan towards the installable Joomla module ([changelog](docs/execution_plan_changelog.md)).
 
 The module's input format (priority categories, visibility windows, color schemes) is specified in REQUIREMENTS.md §3; a sample data file will ship with the module as `media/data/tips.sample.json`.
