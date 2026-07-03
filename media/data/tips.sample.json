@@ -1,0 +1,25 @@
+{
+  "categories": [
+    {
+      "priority": 0,
+      "tips": ["Smallcraft Warning!"],
+      "from": "2026-07-01 00:00:00",
+      "to": "2026-07-01 23:59:59",
+      "description": "Time-limited high-priority warning, shown before everything else.",
+      "color": ["#FFE066", "#7A0C0C", "#B3200E", "#D95F02"]
+    },
+    {
+      "priority": 1,
+      "tips": [
+        "Always check the weather forecast!",
+        "Read the <a href=\"/documents/safety-guidelines\">safety guidelines</a> before your first trip."
+      ],
+      "description": "Normal tips in the default teal scheme."
+    },
+    {
+      "priority": -1,
+      "tips": ["A retired tip kept in the file for later reuse."],
+      "description": "priority -1 hides the category everywhere."
+    }
+  ]
+}

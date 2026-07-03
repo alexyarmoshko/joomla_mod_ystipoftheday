@@ -1,0 +1,75 @@
+/**
+ * mod_ystipoftheday — Ocean Banner styles.
+ *
+ * Phase 2 scaffold: minimal strip styling so the installed skeleton is
+ * visible. The full design (collapse tab, popup, animations, per-category
+ * color custom properties) lands in Phase 5 — see docs/execution_plan.md.
+ *
+ * Color values are set only via these custom properties; per-category
+ * overrides come exclusively from PHP-validated data (REQUIREMENTS.md §3).
+ */
+
+.ystip {
+	--ystip-text: #FFFFFF;
+	--ystip-grad-left: #0b4f6c;
+	--ystip-grad-mid: #14789f;
+	--ystip-grad-right: #1d94b8;
+}
+
+.ystip-banner {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.4rem 0.75rem;
+	color: var(--ystip-text);
+	background: linear-gradient(90deg, var(--ystip-grad-left), var(--ystip-grad-mid), var(--ystip-grad-right));
+}
+
+.ystip-banner a {
+	color: inherit;
+	text-decoration: underline;
+}
+
+.ystip-text {
+	flex: 1 1 auto;
+	text-align: left;
+}
+
+.ystip-toggle,
+.ystip-prev,
+.ystip-next,
+.ystip-showall,
+.ystip-tab,
+.ystip-popup-close {
+	flex: 0 0 auto;
+	border: 0;
+	background: rgba(0, 0, 0, 0.25);
+	color: inherit;
+	border-radius: 50%;
+	width: 1.75rem;
+	height: 1.75rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+/* Popup skeleton — full behavior and design in Phase 5. */
+.ystip-popup {
+	position: fixed;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	max-height: 70vh;
+	overflow-y: auto;
+	background: #fff;
+	color: #333;
+	border-radius: 0.5rem;
+	box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.3);
+	padding: 1rem 1.5rem;
+	z-index: 1050;
+}
+
+.ystip-popup-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}

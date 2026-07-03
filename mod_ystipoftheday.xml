@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="module" client="site" method="upgrade">
+	<name>Yak Shaver Tip of the Day</name>
+	<author>Yak Shaver</author>
+	<creationDate>2026-07-03</creationDate>
+	<copyright>(C) 2026 Yak Shaver https://www.kayakshaver.com</copyright>
+	<license>GNU General Public License version 2 or later; see LICENSE</license>
+	<authorEmail>me@kayakshaver.com</authorEmail>
+	<authorUrl>https://www.kayakshaver.com</authorUrl>
+	<version>0.1.0</version>
+	<description>MOD_YSTIPOFTHEDAY_XML_DESCRIPTION</description>
+	<namespace path="src">Joomla\Module\Ystipoftheday</namespace>
+	<files>
+		<folder module="mod_ystipoftheday">services</folder>
+		<folder>src</folder>
+		<folder>tmpl</folder>
+	</files>
+	<languages>
+		<language tag="en-GB">language/en-GB/mod_ystipoftheday.ini</language>
+		<language tag="en-GB">language/en-GB/mod_ystipoftheday.sys.ini</language>
+	</languages>
+	<media folder="media" destination="mod_ystipoftheday">
+		<folder>css</folder>
+		<folder>js</folder>
+		<folder>data</folder>
+	</media>
+	<config>
+		<fields name="params">
+			<fieldset name="basic" label="COM_MODULES_BASIC_FIELDSET_LABEL">
+				<field
+					name="data_file"
+					type="text"
+					label="MOD_YSTIPOFTHEDAY_FIELD_DATA_FILE_LABEL"
+					description="MOD_YSTIPOFTHEDAY_FIELD_DATA_FILE_DESC"
+					default="media/mod_ystipoftheday/data/tips.json"
+					filter="string"
+				/>
+
+				<field
+					name="cadence"
+					type="list"
+					label="MOD_YSTIPOFTHEDAY_FIELD_CADENCE_LABEL"
+					description="MOD_YSTIPOFTHEDAY_FIELD_CADENCE_DESC"
+					default="daily"
+					filter="string"
+					validate="options"
+					>
+					<option value="daily">MOD_YSTIPOFTHEDAY_OPTION_CADENCE_DAILY</option>
+					<option value="weekly">MOD_YSTIPOFTHEDAY_OPTION_CADENCE_WEEKLY</option>
+				</field>
+
+				<field
+					name="auto_expand"
+					type="radio"
+					layout="joomla.form.field.radio.switcher"
+					label="MOD_YSTIPOFTHEDAY_FIELD_AUTO_EXPAND_LABEL"
+					description="MOD_YSTIPOFTHEDAY_FIELD_AUTO_EXPAND_DESC"
+					default="1"
+					filter="integer"
+					>
+					<option value="0">JOFF</option>
+					<option value="1">JON</option>
+				</field>
+			</fieldset>
+
+			<fieldset name="advanced">
+				<field
+					name="layout"
+					type="modulelayout"
+					label="JFIELD_ALT_LAYOUT_LABEL"
+					class="form-select"
+					validate="moduleLayout"
+				/>
+
+				<field
+					name="moduleclass_sfx"
+					type="textarea"
+					label="COM_MODULES_FIELD_MODULECLASS_SFX_LABEL"
+					rows="3"
+					validate="CssIdentifier"
+				/>
+
+				<field
+					name="cache"
+					type="hidden"
+					default="0"
+				/>
+			</fieldset>
+		</fields>
+	</config>
+	<updateservers>
+		<server type="extension" name="Yak Shaver Tip of the Day Updates">https://raw.githubusercontent.com/alexyarmoshko/joomla_mod_ystipoftheday/refs/heads/main/mod_ystipoftheday.update.xml</server>
+	</updateservers>
+</extension>
