@@ -32,7 +32,7 @@ Terminology: "tip" and "message" are used interchangeably; a *category* is a gro
 
 ## 3. Data source
 
-A JSON file (a sample ships with the module as `media/data/tips.sample.json`), path configurable in module settings. The file is a single object with a `categories` array; each category groups tips that share a priority, an optional visibility window, and an optional color scheme:
+A JSON file (a sample ships with the module, installed as `media/mod_ystipoftheday/data/tips.sample.json`), path configurable in module settings. The file is a single object with a `categories` array; each category groups tips that share a priority, an optional visibility window, and an optional color scheme:
 
 ```json
 {
@@ -89,7 +89,7 @@ Applied by PHP when loading the file; problems are logged to the Joomla log and 
 
 The file path is a module configuration parameter; the default location follows the Joomla module assets convention (module media folder: `media/mod_ystipoftheday/data/tips.json`). In v1 the file is uploaded/changed manually.
 
-**Fresh install (decision 2026-07-03): the module renders nothing until configured.** The package ships `media/data/tips.sample.json` as a format example only; no file is installed at the default data path. A missing or unreadable data file behaves like an empty visible list (§4.1.3) — no output, no error shown to visitors. To evaluate the module, point the data-path parameter at the shipped sample or upload a real file.
+**Fresh install (decision 2026-07-03): the module renders nothing until configured.** The package ships a format example only — package path `media/data/tips.sample.json`, installed under the Joomla root as `media/mod_ystipoftheday/data/tips.sample.json` once the manifest's media destination is applied; no file is installed at the default data path. A missing or unreadable data file behaves like an empty visible list (§4.1.3) — no output, no error shown to visitors. To evaluate the module, point the data-path parameter at the installed sample (`media/mod_ystipoftheday/data/tips.sample.json`) or upload a real file.
 
 ## 4. Behavior requirements
 
@@ -102,7 +102,11 @@ The file path is a module configuration parameter; the default location follows 
   - 4.2.1. Cadence is configurable: **daily or weekly**. At each cadence boundary the "current" tip advances to the next visible tip. Cadence boundaries are evaluated in the **server timezone**: PHP computes the current period identifier at render time (daily → `YYYY-MM-DD`, weekly → ISO week `YYYY-Www`) and embeds it in the page. JS never derives periods from the browser clock — it only compares the embedded period with the stored one, so users in different timezones all rotate on the server's boundary. Consequence: rotation is evaluated on page load; an already-open page does not rotate mid-session.
   - 4.2.2. Rotation **continues from the currently shown tip** — if the user navigated back/forward, the next rotation continues from where the user left the pointer, not from a computed schedule position.
   - 4.2.3. Rotation simply walks the visible list in its priority order: after the last visible tip of a priority level, it proceeds to the next lower-priority (higher number) level; e.g. once a warning was shown it rotates to the next warning, or to the next lower-priority message. Priority only impacts order, visibility, and colour (when provided) — it does not change the rotation mechanics.
-  - 4.2.4. **Any change to the data file's fingerprint — mtime + size — triggers a rotation reset**: the pointer returns to the first visible tip and "seen" tracking is cleared. Accepted trade-off (decision 2026-07-03): a same-size edit that also preserves mtime is not detected; re-uploading or touching the file forces the reset. No content hash is computed. Changes to the *visible list* without a file change (a `from`/`to` window opening or closing) trigger the same reset via the visible-list signature (§4.5.1).
+  - 4.2.4. **A rotation reset is triggered when either of two detection values changes** — the pointer returns to the first visible tip and "seen" tracking is cleared:
+    - `fp`, the cheap whole-file fingerprint: **mtime + size**. No whole-file content hash is computed.
+    - `listFp`, the visible-list signature (§4.5.1): a content signature of the *rendered* visible list, so it also catches changes the file fingerprint misses — a `from`/`to` window opening or closing with no file change, and same-size mtime-preserving edits to currently visible tips or colors.
+
+    Accepted blind spot (decision 2026-07-03): a same-size, mtime-preserving edit that does **not** affect the current visible list (e.g. to a hidden or windowed-out category) goes undetected until it affects the visible list, if ever — harmless, since it changes nothing that renders; re-uploading or touching the file forces detection.
   - 4.2.5. **Missed periods advance once** (decision 2026-07-03): if one or more cadence boundaries pass between a user's visits, the pointer advances a single step on the next page load — there is no catch-up by the number of elapsed periods. A returning user sees one new tip, and no tips are silently skipped.
 
 - 4.3. Collapse / expand
@@ -128,7 +132,7 @@ The file path is a module configuration parameter; the default location follows 
     }
     ```
 
-    The **visible-list signature** (`listFp`) is computed by PHP from the ordered visible tips plus their presentation metadata (per-category colors). Because `idx` and `seen` are indices into the visible list, they are only meaningful while that list is unchanged — and visibility windows can change the list without any file change (a windowed warning appears at noon and shifts every index; an expired category drops out and leaves `idx` dangling). Any `listFp` mismatch therefore triggers the same reset as a file change.
+    The **visible-list signature** (`listFp`) is computed by PHP from the ordered visible tips plus their presentation metadata (per-category colors), *after* validation (§3), HTML sanitization, and color fallback — it signs exactly what renders. Because `idx` and `seen` are indices into the visible list, they are only meaningful while that list is unchanged — and visibility windows can change the list without any file change (a windowed warning appears at noon and shifts every index; an expired category drops out and leaves `idx` dangling). Any `listFp` mismatch therefore triggers the same reset as a file change (§4.2.4).
 
     Lifecycle (in this order):
 
@@ -168,6 +172,6 @@ The n/NN counter is not a parameter — the feature was dropped (see §2).
 4. ~~Allowed HTML subset~~ — **resolved 2026-07-03: only `<a>` elements referring to internal documents**, with the exact validation contract specified in §3 (Tip HTML contract). What Joomla sanitizes automatically is still checked during implementation, but the module enforces the contract itself.
 5. ~~Cadence vs priorities~~ — **resolved 2026-07-03: priority only impacts order, visibility, and colour (when provided); it does not impact rotation as such.** Rotation simply walks the visible, priority-ordered list (§4.2.3).
 6. ~~Editing workflow~~ — **resolved 2026-07-03 for v1: the file path is provided in the module configuration**, defaulting to the conventional Joomla module assets location (module media folder). The file may be uploaded/changed manually. Admin UI remains out of scope for v1.
-7. ~~Fingerprint contract~~ (execution plan review v1, finding 3) — **resolved 2026-07-03: mtime + size**, no content hash; same-size mtime-preserving edits are an accepted blind spot (§4.2.4).
+7. ~~Fingerprint contract~~ (execution plan review v1 finding 3; wording reconciled per review v3 finding 1) — **resolved 2026-07-03**: the whole-file `fp` is **mtime + size** (no whole-file content hash); the `listFp` content signature of the rendered visible list catches what `fp` misses, so the only accepted blind spot is an edit that never affects the visible list (§4.2.4).
 8. ~~Fresh-install behavior~~ (execution plan review v1, finding 4) — **resolved 2026-07-03: render nothing until configured**; only `tips.sample.json` ships, nothing is installed at the default data path (§3).
 9. ~~State-lifecycle edge cases and input validation~~ (execution plan review v2) — **resolved 2026-07-03**: visible-list signature `listFp` guards index-based state against window-driven list changes (§4.5.1); explicit initialization/reset path before any cadence logic (§4.5.1); missed cadence periods advance once, no catch-up (§4.2.5); localStorage key `mod_ystipoftheday:<moduleId>` (§4.5.1); data-validation contract incl. strict 4×hex color validation (§3).
