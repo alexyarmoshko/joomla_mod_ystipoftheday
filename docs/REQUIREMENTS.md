@@ -75,6 +75,16 @@ Sanitization is applied server-side (PHP) before output and covers every place t
 - Allowed `href` values: site-root-relative internal URLs only — must start with `/` and not `//`. Anything with a scheme (`javascript:`, `data:`, `http(s)://`), protocol-relative URLs, and external absolute URLs is rejected.
 - Any other tag, disallowed attribute, or rejected `href`: the tag is stripped and its text content kept — the tip itself still displays.
 
+### Data validation
+
+Applied by PHP when loading the file; problems are logged to the Joomla log and never surface to visitors:
+
+- `priority` must be an integer; otherwise the category is skipped.
+- `tips` must be a non-empty array of non-empty strings; invalid entries are skipped, and a category left with no valid tips is skipped.
+- `from` / `to` must parse as `YYYY-MM-DD HH:MM:SS`; a category with an unparseable date is skipped (fail closed — a mis-typed window must not make a warning show at the wrong time).
+- `color` must be exactly four valid CSS hex colors (`#RGB` or `#RRGGBB`); anything else discards the whole `color` value and the default teal scheme applies. Color values reach CSS (custom properties) only after this validation — nothing else from the data file is ever emitted into styles, so there is no CSS injection surface.
+- Unknown extra fields are ignored.
+
 ### File location and fresh-install behavior
 
 The file path is a module configuration parameter; the default location follows the Joomla module assets convention (module media folder: `media/mod_ystipoftheday/data/tips.json`). In v1 the file is uploaded/changed manually.
@@ -92,7 +102,8 @@ The file path is a module configuration parameter; the default location follows 
   - 4.2.1. Cadence is configurable: **daily or weekly**. At each cadence boundary the "current" tip advances to the next visible tip. Cadence boundaries are evaluated in the **server timezone**: PHP computes the current period identifier at render time (daily → `YYYY-MM-DD`, weekly → ISO week `YYYY-Www`) and embeds it in the page. JS never derives periods from the browser clock — it only compares the embedded period with the stored one, so users in different timezones all rotate on the server's boundary. Consequence: rotation is evaluated on page load; an already-open page does not rotate mid-session.
   - 4.2.2. Rotation **continues from the currently shown tip** — if the user navigated back/forward, the next rotation continues from where the user left the pointer, not from a computed schedule position.
   - 4.2.3. Rotation simply walks the visible list in its priority order: after the last visible tip of a priority level, it proceeds to the next lower-priority (higher number) level; e.g. once a warning was shown it rotates to the next warning, or to the next lower-priority message. Priority only impacts order, visibility, and colour (when provided) — it does not change the rotation mechanics.
-  - 4.2.4. **Any change to the data file's fingerprint — mtime + size — triggers a rotation reset**: the pointer returns to the first visible tip and "seen" tracking is cleared. Accepted trade-off (decision 2026-07-03): a same-size edit that also preserves mtime is not detected; re-uploading or touching the file forces the reset. No content hash is computed.
+  - 4.2.4. **Any change to the data file's fingerprint — mtime + size — triggers a rotation reset**: the pointer returns to the first visible tip and "seen" tracking is cleared. Accepted trade-off (decision 2026-07-03): a same-size edit that also preserves mtime is not detected; re-uploading or touching the file forces the reset. No content hash is computed. Changes to the *visible list* without a file change (a `from`/`to` window opening or closing) trigger the same reset via the visible-list signature (§4.5.1).
+  - 4.2.5. **Missed periods advance once** (decision 2026-07-03): if one or more cadence boundaries pass between a user's visits, the pointer advances a single step on the next page load — there is no catch-up by the number of elapsed periods. A returning user sees one new tip, and no tips are silently skipped.
 
 - 4.3. Collapse / expand
   - 4.3.1. The bulb icon toggles collapse/expand and reflects the state (filled = ON/expanded, slashed outline = OFF/collapsed).
@@ -104,19 +115,27 @@ The file path is a module configuration parameter; the default location follows 
   - 4.4.2. "Show all" opens the popup described in §2; hidden tips never appear in it. Items are shown without numbering, in the JSON/priority order.
 
 - 4.5. State tracking
-  - 4.5.1. **Decision (2026-07-03): localStorage.** A single JSON entry per module instance, no server-side state, no database. PHP embeds the visible tip list, the data-file fingerprint, the current cadence period (§4.2.1), and config; JS owns the state lifecycle. State shape:
+  - 4.5.1. **Decision (2026-07-03): localStorage.** A single JSON entry per module instance under the key **`mod_ystipoftheday:<moduleId>`** (the Joomla module id, rendered into the template — multiple instances never share state), no server-side state, no database. PHP embeds the visible tip list, the data-file fingerprint, the visible-list signature, the current cadence period (§4.2.1), and config; JS owns the state lifecycle. State shape:
 
     ```json
     {
-      "fp": "1719936000-4821",   // file fingerprint (mtime + size) the state belongs to
+      "fp": "1719936000-4821",   // data-file fingerprint (mtime + size), §4.2.4
+      "listFp": "a1b2c3d4",      // visible-list signature (see below)
       "idx": 4,                  // current pointer (survives back/forward clicks)
       "collapsed": true,
       "seen": [0, 1, 2, 4],      // indices shown so far
-      "period": "2026-W27"       // last cadence period that triggered an advance
+      "period": "2026-W27"       // last cadence period applied
     }
     ```
 
-    Lifecycle: fingerprint mismatch → discard state (rotation reset, §4.2.4); embedded server period ≠ stored `period` → advance pointer, mark seen, auto-expand, store the new period (§4.2.1, §4.3.3); `seen` covers the whole visible list + collapsed → stay hidden until reset (§4.3.4).
+    The **visible-list signature** (`listFp`) is computed by PHP from the ordered visible tips plus their presentation metadata (per-category colors). Because `idx` and `seen` are indices into the visible list, they are only meaningful while that list is unchanged — and visibility windows can change the list without any file change (a windowed warning appears at noon and shifts every index; an expired category drops out and leaves `idx` dangling). Any `listFp` mismatch therefore triggers the same reset as a file change.
+
+    Lifecycle (in this order):
+
+    1. **Empty visible list** → the module renders nothing (§4.1.3); stored state is left untouched.
+    2. **Initialization / reset** — no stored state, unparseable stored JSON, `fp` mismatch, or `listFp` mismatch → `idx = 0`, `seen = [0]`, `period` = the embedded period; `collapsed` = `false` when auto-expand is ON, otherwise the previously stored `collapsed` value (or `false` if none) — per §4.3.3 a reset counts as a new tip arriving.
+    3. **Cadence advance** — applied only to a state accepted as valid in step 2: embedded period ≠ stored `period` → advance the pointer **once** (§4.2.5), mark it seen, auto-expand (§4.3.3), store the embedded period.
+    4. **Stay hidden** — `seen` covers the whole visible list + collapsed → stays hidden until a reset introduces something new (§4.3.4).
 
     Accepted trade-offs: state is per browser/device (a member's phone and laptop rotate independently); clearing site data resets the state. The JS persistence functions should be kept swappable so a later move to per-account storage (`#__user_profiles` via com_ajax) stays cheap.
 
@@ -144,10 +163,11 @@ The n/NN counter is not a parameter — the feature was dropped (see §2).
 ## 7. Open questions
 
 1. ~~Shown/not-shown state tracking mechanism~~ — **resolved 2026-07-03: localStorage** (see §4.5.1). Alternatives considered: compact cookie (server-readable), `#__user_profiles` key/value via com_ajax (per-account, cross-device). Persistence layer to be kept swappable.
-2. ~~Where rotation is computed~~ — **resolved 2026-07-03: client-side (JS)**, following from (1). PHP only loads/filters/embeds data, fingerprint, current cadence period, and config.
+2. ~~Where rotation is computed~~ — **resolved 2026-07-03: client-side (JS)**, following from (1). PHP only loads/filters/embeds data, fingerprint, visible-list signature, current cadence period, and config.
 3. ~~Timezone~~ — **resolved 2026-07-03: server timezone** (not client) for both `from`/`to` windows and cadence boundaries. PHP computes and embeds the current period identifier; JS never uses the browser clock for periods (§4.2.1).
 4. ~~Allowed HTML subset~~ — **resolved 2026-07-03: only `<a>` elements referring to internal documents**, with the exact validation contract specified in §3 (Tip HTML contract). What Joomla sanitizes automatically is still checked during implementation, but the module enforces the contract itself.
 5. ~~Cadence vs priorities~~ — **resolved 2026-07-03: priority only impacts order, visibility, and colour (when provided); it does not impact rotation as such.** Rotation simply walks the visible, priority-ordered list (§4.2.3).
 6. ~~Editing workflow~~ — **resolved 2026-07-03 for v1: the file path is provided in the module configuration**, defaulting to the conventional Joomla module assets location (module media folder). The file may be uploaded/changed manually. Admin UI remains out of scope for v1.
 7. ~~Fingerprint contract~~ (execution plan review v1, finding 3) — **resolved 2026-07-03: mtime + size**, no content hash; same-size mtime-preserving edits are an accepted blind spot (§4.2.4).
 8. ~~Fresh-install behavior~~ (execution plan review v1, finding 4) — **resolved 2026-07-03: render nothing until configured**; only `tips.sample.json` ships, nothing is installed at the default data path (§3).
+9. ~~State-lifecycle edge cases and input validation~~ (execution plan review v2) — **resolved 2026-07-03**: visible-list signature `listFp` guards index-based state against window-driven list changes (§4.5.1); explicit initialization/reset path before any cadence logic (§4.5.1); missed cadence periods advance once, no catch-up (§4.2.5); localStorage key `mod_ystipoftheday:<moduleId>` (§4.5.1); data-validation contract incl. strict 4×hex color validation (§3).
