@@ -12,6 +12,8 @@
         <tags>
             <tag>stable</tag>
         </tags>
+        <!-- Placeholder until the first packaged release: `make dist` writes the
+             real sha256 of installation/mod_ystipoftheday-vX-Y-Z.zip here (Phase 8). -->
         <sha256>0000000000000000000000000000000000000000000000000000000000000000</sha256>
         <targetplatform name="joomla" version="((4\.4)|(5\.(0|1|2|3|4|5|6|7|8|9)))" />
     </update>

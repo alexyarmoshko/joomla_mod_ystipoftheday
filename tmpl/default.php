@@ -24,7 +24,11 @@ $wa = $app->getDocument()->getWebAssetManager();
 $wa->registerAndUseStyle('mod_ystipoftheday', 'mod_ystipoftheday/ystipoftheday.css');
 $wa->registerAndUseScript('mod_ystipoftheday', 'mod_ystipoftheday/ystipoftheday.js', [], ['defer' => true]);
 
-$moduleClassSfx = isset($moduleclass_sfx) ? htmlspecialchars($moduleclass_sfx, ENT_QUOTES, 'UTF-8') : '';
+// Language strings are data (overridable in the admin); escape for the
+// attribute context.
+$escAttr = static fn (string $key): string => htmlspecialchars(Text::_($key), ENT_QUOTES, 'UTF-8');
+
+$moduleClassSfx = htmlspecialchars($params->get('moduleclass_sfx', ''), ENT_QUOTES, 'UTF-8');
 $moduleId       = (int) $module->id;
 $rootId         = 'ystip-' . $moduleId;
 $popupId        = 'ystip-popup-' . $moduleId;
@@ -39,39 +43,39 @@ $firstTip = $tipsData[0]['html'];
 		<?php echo json_encode($optionsJson, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>
 	</script>
 
-	<div class="ystip-banner" role="region" aria-label="<?php echo Text::_('MOD_YSTIPOFTHEDAY_ARIA_BANNER'); ?>">
+	<div class="ystip-banner" role="region" aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_ARIA_BANNER'); ?>">
 		<button type="button" class="ystip-toggle" aria-expanded="true"
-			title="<?php echo Text::_('MOD_YSTIPOFTHEDAY_TOGGLE_OFF'); ?>"
-			aria-label="<?php echo Text::_('MOD_YSTIPOFTHEDAY_TOGGLE_OFF'); ?>">
+			title="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_TOGGLE_OFF'); ?>"
+			aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_TOGGLE_OFF'); ?>">
 			<span class="ystip-bulb" aria-hidden="true">&#128161;</span>
 		</button>
 
 		<button type="button" class="ystip-prev"
-			title="<?php echo Text::_('MOD_YSTIPOFTHEDAY_PREV'); ?>"
-			aria-label="<?php echo Text::_('MOD_YSTIPOFTHEDAY_PREV'); ?>">&#8249;</button>
+			title="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_PREV'); ?>"
+			aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_PREV'); ?>">&#8249;</button>
 
 		<div class="ystip-text"><?php echo $firstTip; ?></div>
 
 		<button type="button" class="ystip-next"
-			title="<?php echo Text::_('MOD_YSTIPOFTHEDAY_NEXT'); ?>"
-			aria-label="<?php echo Text::_('MOD_YSTIPOFTHEDAY_NEXT'); ?>">&#8250;</button>
+			title="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_NEXT'); ?>"
+			aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_NEXT'); ?>">&#8250;</button>
 
 		<button type="button" class="ystip-showall" aria-haspopup="dialog" aria-controls="<?php echo $popupId; ?>"
-			title="<?php echo Text::_('MOD_YSTIPOFTHEDAY_SHOWALL'); ?>"
-			aria-label="<?php echo Text::_('MOD_YSTIPOFTHEDAY_SHOWALL'); ?>">&#9776;</button>
+			title="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_SHOWALL'); ?>"
+			aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_SHOWALL'); ?>">&#9776;</button>
 	</div>
 
 	<button type="button" class="ystip-tab" hidden aria-expanded="false"
-		title="<?php echo Text::_('MOD_YSTIPOFTHEDAY_TOGGLE_ON'); ?>"
-		aria-label="<?php echo Text::_('MOD_YSTIPOFTHEDAY_TOGGLE_ON'); ?>">
+		title="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_TOGGLE_ON'); ?>"
+		aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_TOGGLE_ON'); ?>">
 		<span class="ystip-bulb" aria-hidden="true">&#128161;</span>
 	</button>
 
 	<div class="ystip-popup" id="<?php echo $popupId; ?>" role="dialog" aria-modal="false" hidden
-		aria-label="<?php echo Text::_('MOD_YSTIPOFTHEDAY_SHOWALL'); ?>">
+		aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_SHOWALL'); ?>">
 		<button type="button" class="ystip-popup-close"
-			title="<?php echo Text::_('MOD_YSTIPOFTHEDAY_CLOSE'); ?>"
-			aria-label="<?php echo Text::_('MOD_YSTIPOFTHEDAY_CLOSE'); ?>">&times;</button>
+			title="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_CLOSE'); ?>"
+			aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_CLOSE'); ?>">&times;</button>
 		<ul class="ystip-popup-list">
 			<?php foreach ($tipsData as $i => $tip) : ?>
 				<li class="ystip-popup-item<?php echo $i === 0 ? ' ystip-current' : ''; ?>" data-ystip-idx="<?php echo $i; ?>">
