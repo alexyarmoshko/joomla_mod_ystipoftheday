@@ -246,10 +246,29 @@
     }
 
     /**
-     * Renders the tip at the given index: banner text, color scheme, and the
-     * "current" highlight in the popup list.
+     * Restarts the short fade on the tip text (REQUIREMENTS.md §2). Removing the
+     * class, forcing a reflow, then re-adding it retriggers the CSS animation
+     * even when the same element animates back-to-back. CSS gates the animation
+     * behind prefers-reduced-motion, so this is a no-op visually for users who
+     * asked to reduce motion.
      */
-    function showTip(ui, idx) {
+    function fadeText(el) {
+        if (!el) {
+            return;
+        }
+
+        el.classList.remove('ystip-fade');
+        void el.offsetWidth;
+        el.classList.add('ystip-fade');
+    }
+
+    /**
+     * Renders the tip at the given index: banner text, color scheme, and the
+     * "current" highlight in the popup list. `animate` triggers the fade — set
+     * for user navigation / jumps, left off for the initial paint so the banner
+     * does not fade in on load.
+     */
+    function showTip(ui, idx, animate) {
         var tip = ui.options.tips[idx];
 
         if (!tip) {
@@ -260,6 +279,10 @@
         // is assigned as-is — the same HTML the template emits.
         ui.text.innerHTML = tip.html;
         applyColors(ui.root, tip.color);
+
+        if (animate) {
+            fadeText(ui.text);
+        }
 
         for (var i = 0; i < ui.popupItems.length; i++) {
             var item    = ui.popupItems[i];
@@ -342,7 +365,7 @@
         function step(delta) {
             state.idx = (state.idx + delta + count) % count;
             markSeen(state.idx);
-            showTip(ui, state.idx);
+            showTip(ui, state.idx, true);
             persist();
         }
 
@@ -485,7 +508,7 @@
 
                     state.idx = idx;
                     markSeen(idx);
-                    render(ui, idx);
+                    render(ui, idx, true);
                     persist();
                     close();
                 });

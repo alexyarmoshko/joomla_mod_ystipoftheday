@@ -1,39 +1,72 @@
 /**
- * mod_ystipoftheday — Ocean Banner styles.
+ * mod_ystipoftheday — Ocean Banner styles (Phase 5).
  *
- * Phase 2 scaffold: minimal strip styling so the installed skeleton is
- * visible. The full design (collapse tab, popup, animations, per-category
- * color custom properties) lands in Phase 5 — see docs/execution_plan.md.
+ * Full front-end design per REQUIREMENTS.md §2: a full-width gradient strip
+ * with circular translucent controls, a zero-height collapsed corner tab, a
+ * centered non-dimming "show all" popup, and a short fade on tip changes.
  *
- * Color values are set only via these custom properties; per-category
- * overrides come exclusively from PHP-validated data (REQUIREMENTS.md §3).
+ * Color values reach CSS ONLY through the four custom properties below, which
+ * the rotation JS sets from the PHP-validated per-category scheme
+ * (REQUIREMENTS.md §3) — raw file data is never emitted into styles, so there
+ * is no CSS-injection surface. Everything is scoped under `.ystip` / `ystip-`
+ * so the module's styles never leak into the template (REQUIREMENTS.md §6).
  */
 
 .ystip {
+	/* Data-driven scheme (set by JS from the validated payload; teal default
+	   mirrors the base rule so a pre-JS paint still looks right). */
 	--ystip-text: #FFFFFF;
 	--ystip-grad-left: #0b4f6c;
 	--ystip-grad-mid: #14789f;
 	--ystip-grad-right: #1d94b8;
+
+	/* Static design tokens (never data-driven). */
+	--ystip-control-bg: rgba(0, 0, 0, 0.22);
+	--ystip-control-bg-hover: rgba(0, 0, 0, 0.38);
+	--ystip-control-size: 1.9rem;
+	--ystip-radius: 0.5rem;
+
+	position: relative;
+	display: block;
 }
+
+/* --- Banner strip -------------------------------------------------------- */
 
 .ystip-banner {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: 0.4rem;
 	padding: 0.4rem 0.75rem;
 	color: var(--ystip-text);
-	background: linear-gradient(90deg, var(--ystip-grad-left), var(--ystip-grad-mid), var(--ystip-grad-right));
+	background: linear-gradient(
+		90deg,
+		var(--ystip-grad-left) 0%,
+		var(--ystip-grad-mid) 50%,
+		var(--ystip-grad-right) 100%
+	);
+	box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+	font-size: 0.95rem;
+	line-height: 1.35;
+}
+
+.ystip-text {
+	flex: 1 1 auto;
+	min-width: 0;
+	text-align: left;
 }
 
 .ystip-banner a {
 	color: inherit;
 	text-decoration: underline;
+	text-underline-offset: 0.15em;
 }
 
-.ystip-text {
-	flex: 1 1 auto;
-	text-align: left;
+.ystip-banner a:hover,
+.ystip-banner a:focus-visible {
+	text-decoration-thickness: 2px;
 }
+
+/* --- Controls (shared visuals; display handled per-element) --------------- */
 
 .ystip-toggle,
 .ystip-prev,
@@ -41,24 +74,85 @@
 .ystip-showall,
 .ystip-tab,
 .ystip-popup-close {
+	box-sizing: border-box;
+	align-items: center;
+	justify-content: center;
 	flex: 0 0 auto;
+	width: var(--ystip-control-size);
+	height: var(--ystip-control-size);
+	padding: 0;
 	border: 0;
-	background: rgba(0, 0, 0, 0.25);
-	color: inherit;
 	border-radius: 50%;
-	width: 1.75rem;
-	height: 1.75rem;
+	background: var(--ystip-control-bg);
+	color: inherit;
+	font-size: 1.05rem;
 	line-height: 1;
 	cursor: pointer;
+	-webkit-appearance: none;
+	appearance: none;
+	transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
 /*
- * Collapsed state. The pre-paint guard (tmpl/default.php) adds
- * .ystip-is-collapsed to the root before the banner is parsed, so these rules
- * decide banner-vs-tab visibility before first paint (REQUIREMENTS.md §4.5.2);
- * the rotation JS keeps the hidden/aria attributes in sync afterwards. Visual
- * polish — zero-height collapse animation, tab placement, the OFF bulb icon —
- * is Phase 5.
+ * Only the controls that live inside the banner or the popup get a `display`
+ * here — their visibility is governed by that parent being shown/hidden. The
+ * corner tab is deliberately excluded: its `hidden` attribute (and the
+ * collapsed-state rule further down) owns its display, so it must not be forced
+ * visible in the expanded state.
+ */
+.ystip-toggle,
+.ystip-prev,
+.ystip-next,
+.ystip-showall,
+.ystip-popup-close {
+	display: inline-flex;
+}
+
+.ystip-toggle:hover,
+.ystip-prev:hover,
+.ystip-next:hover,
+.ystip-showall:hover,
+.ystip-tab:hover {
+	background: var(--ystip-control-bg-hover);
+}
+
+.ystip-toggle:active,
+.ystip-prev:active,
+.ystip-next:active,
+.ystip-showall:active,
+.ystip-tab:active {
+	transform: scale(0.92);
+}
+
+.ystip-toggle:focus-visible,
+.ystip-prev:focus-visible,
+.ystip-next:focus-visible,
+.ystip-showall:focus-visible,
+.ystip-tab:focus-visible,
+.ystip-popup-close:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+/* Chevrons and the list glyph are text; size them for a comfortable target. */
+.ystip-prev,
+.ystip-next {
+	font-size: 1.5rem;
+}
+
+.ystip-icon {
+	display: block;
+	width: 1.15rem;
+	height: 1.15rem;
+}
+
+/* --- Collapsed state ----------------------------------------------------- */
+/*
+ * The pre-paint guard (tmpl/default.php) adds .ystip-is-collapsed to the root
+ * before the banner is parsed, so these rules settle banner-vs-tab visibility
+ * before first paint (REQUIREMENTS.md §4.5.2); the deferred JS keeps the
+ * hidden/aria attributes in sync afterwards. Collapsed = the strip takes zero
+ * vertical space (content below moves up) and only the corner tab remains.
  */
 .ystip-is-collapsed .ystip-banner {
 	display: none;
@@ -66,28 +160,150 @@
 
 .ystip-is-collapsed .ystip-tab {
 	display: inline-flex;
-	align-items: center;
-	justify-content: center;
 }
 
-/* Popup skeleton — full behavior and design in Phase 5. */
+/*
+ * The tab overlays the top-left corner of the content at the far-left page
+ * edge. The root is zero-height while collapsed (banner + popup are out of
+ * flow / hidden), so absolute top/left pins it to where the content now starts.
+ * It carries the current tip's scheme — the same custom properties the banner
+ * would use when expanded (REQUIREMENTS.md §2).
+ */
+.ystip-tab {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 20;
+	width: auto;
+	min-width: var(--ystip-control-size);
+	padding: 0 0.45rem;
+	border-radius: 0 var(--ystip-radius) var(--ystip-radius) 0;
+	background: linear-gradient(
+		90deg,
+		var(--ystip-grad-left) 0%,
+		var(--ystip-grad-mid) 50%,
+		var(--ystip-grad-right) 100%
+	);
+	color: var(--ystip-text);
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+/* --- Fade on tip change -------------------------------------------------- */
+/*
+ * JS restarts this animation (remove class → reflow → add) each time the shown
+ * tip changes via navigation, a jump, or a cadence advance (REQUIREMENTS.md
+ * §2). Honored only when the user has not asked to reduce motion.
+ */
+@keyframes ystip-fade-in {
+	from { opacity: 0; }
+	to   { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.ystip-text.ystip-fade {
+		animation: ystip-fade-in 0.28s ease;
+	}
+}
+
+/* --- "Show all" popup ---------------------------------------------------- */
+/*
+ * Centered dialog; the page behind is NOT dimmed (REQUIREMENTS.md §2) — there
+ * is deliberately no full-screen backdrop element. Visibility is owned by the
+ * `hidden` attribute (toggled by JS), so no `display` is set here.
+ */
 .ystip-popup {
+	box-sizing: border-box;
 	position: fixed;
 	top: 50%;
 	left: 50%;
 	transform: translate(-50%, -50%);
+	z-index: 1050;
+	width: min(92vw, 30rem);
 	max-height: 70vh;
 	overflow-y: auto;
-	background: #fff;
-	color: #333;
-	border-radius: 0.5rem;
-	box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.3);
-	padding: 1rem 1.5rem;
-	z-index: 1050;
+	/* Room at the top for the absolutely-positioned close button. */
+	padding: 2.25rem 1.5rem 1.25rem;
+	background: #ffffff;
+	color: #23303a;
+	border-radius: 0.6rem;
+	box-shadow: 0 0.75rem 2.5rem rgba(0, 0, 0, 0.35);
+}
+
+.ystip-popup-close {
+	position: absolute;
+	top: 0.5rem;
+	right: 0.5rem;
+	width: 1.75rem;
+	height: 1.75rem;
+	background: rgba(0, 0, 0, 0.08);
+	color: #23303a;
+	font-size: 1.3rem;
+}
+
+.ystip-popup-close:hover {
+	background: rgba(0, 0, 0, 0.16);
 }
 
 .ystip-popup-list {
 	list-style: none;
 	margin: 0;
 	padding: 0;
+}
+
+.ystip-popup-item {
+	padding: 0.5rem 0.6rem;
+	border-radius: 0.35rem;
+	line-height: 1.4;
+	cursor: pointer;
+}
+
+.ystip-popup-item + .ystip-popup-item {
+	margin-top: 0.15rem;
+}
+
+.ystip-popup-item:hover {
+	background: rgba(20, 120, 159, 0.10);
+}
+
+/* The current tip is highlighted; JS keeps the class in sync (REQUIREMENTS.md §2). */
+.ystip-popup-item.ystip-current {
+	background: rgba(20, 120, 159, 0.16);
+	font-weight: 600;
+	box-shadow: inset 3px 0 0 var(--ystip-grad-mid);
+}
+
+.ystip-popup-item a {
+	color: #14789f;
+}
+
+.ystip-popup-item:hover a,
+.ystip-popup-item.ystip-current a {
+	color: #0b4f6c;
+}
+
+/* --- Responsive ---------------------------------------------------------- */
+
+@media (max-width: 480px) {
+	.ystip {
+		--ystip-control-size: 1.75rem;
+	}
+
+	.ystip-banner {
+		gap: 0.25rem;
+		padding: 0.35rem 0.5rem;
+		font-size: 0.9rem;
+	}
+}
+
+/* --- Reduced motion ------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+	.ystip-toggle,
+	.ystip-prev,
+	.ystip-next,
+	.ystip-showall,
+	.ystip-tab,
+	.ystip-popup-close {
+		transition: none;
+	}
 }

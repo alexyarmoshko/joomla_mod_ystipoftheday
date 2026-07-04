@@ -37,8 +37,24 @@ $optionsJson    = $options ?? [];
 // Tip HTML is sanitized server-side by TipsHelper per the REQUIREMENTS.md §3
 // contract before it reaches this template; it is emitted as-is here.
 $firstTip = $tipsData[0]['html'];
+
+// Seed the root color scheme from the first visible tip so the server-rendered
+// banner paints in that tip's colors before the deferred JS runs applyColors()
+// (review p5 v1 finding 1 — otherwise a warning flashes teal). The four values
+// are the PHP-validated per-category scheme (default teal materialized,
+// REQUIREMENTS.md §3), never raw file data: [text, grad-left, grad-mid,
+// grad-right]. They are hex-validated in TipsHelper; still escaped for the
+// attribute context as defence in depth — nothing else reaches CSS.
+$firstColor = $tipsData[0]['color'];
+$styleVars  = sprintf(
+    '--ystip-text:%s;--ystip-grad-left:%s;--ystip-grad-mid:%s;--ystip-grad-right:%s',
+    htmlspecialchars($firstColor[0], ENT_QUOTES, 'UTF-8'),
+    htmlspecialchars($firstColor[1], ENT_QUOTES, 'UTF-8'),
+    htmlspecialchars($firstColor[2], ENT_QUOTES, 'UTF-8'),
+    htmlspecialchars($firstColor[3], ENT_QUOTES, 'UTF-8')
+);
 ?>
-<div class="ystip<?php echo $moduleClassSfx; ?>" id="<?php echo $rootId; ?>" data-ystip-module="<?php echo $moduleId; ?>">
+<div class="ystip<?php echo $moduleClassSfx; ?>" id="<?php echo $rootId; ?>" data-ystip-module="<?php echo $moduleId; ?>" style="<?php echo $styleVars; ?>">
 	<script type="application/json" class="ystip-options">
 		<?php echo json_encode($optionsJson, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>
 	</script>
@@ -69,7 +85,11 @@ $firstTip = $tipsData[0]['html'];
 		<button type="button" class="ystip-toggle" aria-expanded="true"
 			title="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_TOGGLE_OFF'); ?>"
 			aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_TOGGLE_OFF'); ?>">
-			<span class="ystip-bulb" aria-hidden="true">&#128161;</span>
+			<?php // ON state: filled lightbulb (REQUIREMENTS.md §2). ?>
+			<svg class="ystip-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+				<path fill="currentColor" d="M12 2a7 7 0 0 0-4 12.74c.63.44 1 1.16 1 1.93V17h6v-.33c0-.77.37-1.49 1-1.93A7 7 0 0 0 12 2z"/>
+				<path fill="currentColor" d="M9 18.5h6a1 1 0 0 1 0 2h-.35a2 2 0 0 1-1.82 1.5h-1.66a2 2 0 0 1-1.82-1.5H9a1 1 0 0 1 0-2z"/>
+			</svg>
 		</button>
 
 		<button type="button" class="ystip-prev"
@@ -90,7 +110,13 @@ $firstTip = $tipsData[0]['html'];
 	<button type="button" class="ystip-tab" hidden aria-expanded="false"
 		title="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_TOGGLE_ON'); ?>"
 		aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_TOGGLE_ON'); ?>">
-		<span class="ystip-bulb" aria-hidden="true">&#128161;</span>
+		<?php // OFF state: outline lightbulb with a slash (REQUIREMENTS.md §2). ?>
+		<svg class="ystip-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+			<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"
+				d="M12 3a7 7 0 0 0-4 12.74c.63.44 1 1.16 1 1.93V18h6v-.33c0-.77.37-1.49 1-1.93A7 7 0 0 0 12 3z"/>
+			<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M10 20.5h4"/>
+			<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 4l16 16"/>
+		</svg>
 	</button>
 
 	<div class="ystip-popup" id="<?php echo $popupId; ?>" role="dialog" aria-modal="false" hidden
