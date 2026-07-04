@@ -42,6 +42,28 @@ $firstTip = $tipsData[0]['html'];
 	<script type="application/json" class="ystip-options">
 		<?php echo json_encode($optionsJson, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>
 	</script>
+	<?php
+	// Pre-paint no-flash guard (REQUIREMENTS.md §4.5.2). This synchronous inline
+	// script runs BEFORE the banner markup below is parsed, so a banner the user
+	// switched OFF is never painted expanded: it adds the ystip-is-collapsed
+	// class to the root, and the stylesheet hides the banner / shows the tab off
+	// that class. It only ever collapses; the deferred script owns the full
+	// lifecycle, syncs the hidden/aria attributes, and may still expand it (a new
+	// tip arriving is the intended "turn back ON", §4.3.3) — never the jarring
+	// expanded-then-snapped-closed direction.
+	?>
+	<script class="ystip-prepaint">
+	(function () {
+		try {
+			var raw = window.localStorage.getItem('mod_ystipoftheday:<?php echo $moduleId; ?>');
+			if (!raw) { return; }
+			var s = JSON.parse(raw);
+			if (!s || s.collapsed !== true) { return; }
+			var root = document.getElementById('<?php echo $rootId; ?>');
+			if (root) { root.classList.add('ystip-is-collapsed'); }
+		} catch (e) {}
+	})();
+	</script>
 
 	<div class="ystip-banner" role="region" aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_ARIA_BANNER'); ?>">
 		<button type="button" class="ystip-toggle" aria-expanded="true"

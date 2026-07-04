@@ -52,6 +52,24 @@
 	cursor: pointer;
 }
 
+/*
+ * Collapsed state. The pre-paint guard (tmpl/default.php) adds
+ * .ystip-is-collapsed to the root before the banner is parsed, so these rules
+ * decide banner-vs-tab visibility before first paint (REQUIREMENTS.md §4.5.2);
+ * the rotation JS keeps the hidden/aria attributes in sync afterwards. Visual
+ * polish — zero-height collapse animation, tab placement, the OFF bulb icon —
+ * is Phase 5.
+ */
+.ystip-is-collapsed .ystip-banner {
+	display: none;
+}
+
+.ystip-is-collapsed .ystip-tab {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
 /* Popup skeleton — full behavior and design in Phase 5. */
 .ystip-popup {
 	position: fixed;
