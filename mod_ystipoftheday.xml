@@ -33,6 +33,7 @@
 					label="MOD_YSTIPOFTHEDAY_FIELD_DATA_FILE_LABEL"
 					description="MOD_YSTIPOFTHEDAY_FIELD_DATA_FILE_DESC"
 					default="media/mod_ystipoftheday/data/tips.json"
+					hint="MOD_YSTIPOFTHEDAY_FIELD_DATA_FILE_HINT"
 					filter="string"
 				/>
 
