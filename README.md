@@ -2,7 +2,7 @@
 
 A Joomla 5.x site module that displays one configurable safety or club tip at a time as a horizontal full-width strip, intended to sit between the breadcrumbs line and the main content. Tips rotate on a daily/weekly cadence, support priority-ordered categories with per-category color schemes (e.g. red/orange for warnings), and can be collapsed by the user to a minimal tab.
 
-**Status: in development** — the Joomla module skeleton (namespaced, service provider, manifest with parameters, packaging) is scaffolded and install-verified on a Joomla 5.4 dev site; the data layer is next. See the [execution plan](docs/execution_plan.md).
+**Status: in development** — the Joomla module skeleton is scaffolded and install-verified, and Phase 3 PHP data layer is implemented and verified (JSON loading/validation, HTML sanitization, visibility filtering, fingerprints); Phase 4 rotation and state JS is next. See the [execution plan](docs/execution_plan.md).
 
 ## Documentation
 

@@ -54,6 +54,19 @@ class TipsHelper
     private const COLOR_PATTERN = '/^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/';
 
     /**
+     * Default teal color scheme [text, gradient-left, -middle, -right]
+     * (REQUIREMENTS.md §2), materialized into the visible list when a
+     * category has no valid color of its own: listFp must sign the rendered
+     * color values, not a fallback sentinel — an explicit color equal to the
+     * default and an absent color render identically and must fingerprint
+     * identically (code review p3 v3, finding 1).
+     *
+     * @var    string[]
+     * @since  0.2.0
+     */
+    private const DEFAULT_COLOR = ['#FFFFFF', '#0b4f6c', '#14789f', '#1d94b8'];
+
+    /**
      * Whether the module log channel has been registered.
      *
      * @var    boolean
@@ -80,7 +93,7 @@ class TipsHelper
         $filePath       = $this->resolveDataFilePath($configuredPath);
 
         // Ordered visible tip list; each entry carries the sanitized HTML and
-        // the validated per-category color scheme (null = default teal).
+        // the validated per-category color scheme (default teal materialized).
         $tips = [];
         $fp   = '';
 
@@ -220,7 +233,8 @@ class TipsHelper
      * @param   \DateTimeImmutable  $now         Current time in the site timezone.
      * @param   \DateTimeZone       $timezone    Site timezone for window bounds.
      *
-     * @return  array  List of ['html' => string, 'color' => ?string[]] entries.
+     * @return  array  List of ['html' => string, 'color' => string[]] entries
+     *                 (color is the validated scheme or DEFAULT_COLOR).
      *
      * @since   0.2.0
      */
@@ -311,7 +325,7 @@ class TipsHelper
                 'priority' => $priority,
                 'position' => $position++,
                 'tips'     => $sanitizedTips,
-                'color'    => $color,
+                'color'    => $color ?? self::DEFAULT_COLOR,
             ];
         }
 
@@ -360,10 +374,10 @@ class TipsHelper
 
     /**
      * Validates a category color scheme: exactly four valid CSS hex colors
-     * (#RGB or #RRGGBB), anything else discards the whole value and the
-     * default teal scheme applies (null). Only values validated here may
-     * ever reach CSS custom properties — there is no other path from file
-     * data into styles.
+     * (#RGB or #RRGGBB), anything else discards the whole value and null is
+     * returned — the caller materializes DEFAULT_COLOR. Only values
+     * validated here (or the constant) may ever reach CSS custom properties
+     * — there is no other path from file data into styles.
      *
      * @param   mixed   $color  The raw color value from the data file.
      * @param   string  $label  Category label for log messages.
