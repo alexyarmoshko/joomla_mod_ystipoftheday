@@ -12,7 +12,7 @@
         <tags>
             <tag>stable</tag>
         </tags>
-        <sha256>35f868e638989f99c233a50faa236343b87dafc453f1abf9c03db65e06374d25</sha256>
+        <sha256>66b0a6e8ac5f182897d37954f9bcee5b9e0b5deb04de51bec4830f5af4cf4f86</sha256>
         <targetplatform name="joomla" version="((4\.4)|(5\.(0|1|2|3|4|5|6|7|8|9)))" />
     </update>
 </updates>
