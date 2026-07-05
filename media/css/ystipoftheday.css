@@ -26,6 +26,19 @@
 	--ystip-control-size: 1.9rem;
 	--ystip-radius: 0.5rem;
 
+	/* Full-bleed geometry. The module is normally assigned to a boxed
+	   (container-width) position between the breadcrumbs and the content, so its
+	   own box is centered in the viewport. --ystip-bleed-x is the overhang from
+	   that boxed edge out to the viewport edge (half the total left+right
+	   gutter); --ystip-gutter-x is the inner padding that keeps the controls and
+	   text aligned with the page content. See the .ystip-banner rule. In an
+	   already-full-width position 50% ≈ 50vw, so --ystip-bleed-x ≈ 0 and the
+	   banner just falls back to a plain --ystip-gutter-x padding. */
+	--ystip-bleed-x: calc(50vw - 50%);
+	--ystip-gutter-x: 0.75rem;
+	/* Gap between the collapsed tab and the top-left page edge. */
+	--ystip-tab-offset: 0.5rem;
+
 	position: relative;
 	display: block;
 }
@@ -36,7 +49,17 @@
 	display: flex;
 	align-items: center;
 	gap: 0.4rem;
-	padding: 0.4rem 0.75rem;
+	/*
+	 * Full-width strip (REQUIREMENTS.md §2). The negative inline margins pull the
+	 * banner box out from its boxed container to the viewport edges so the
+	 * gradient spans the whole page; the matching inline padding then pushes the
+	 * controls and text back to the container edge, so they stay aligned with the
+	 * breadcrumbs above and the content below (as in the Ocean Banner mockup).
+	 * Vertical padding is unchanged.
+	 */
+	margin-inline: calc(-1 * var(--ystip-bleed-x));
+	padding-block: 0.4rem;
+	padding-inline: calc(var(--ystip-bleed-x) + var(--ystip-gutter-x));
 	color: var(--ystip-text);
 	background: linear-gradient(
 		90deg,
@@ -163,21 +186,23 @@
 }
 
 /*
- * The tab overlays the top-left corner of the content at the far-left page
- * edge. The root is zero-height while collapsed (banner + popup are out of
- * flow / hidden), so absolute top/left pins it to where the content now starts.
- * It carries the current tip's scheme — the same custom properties the banner
- * would use when expanded (REQUIREMENTS.md §2).
+ * When collapsed the root is zero-height (banner + popup are out of flow /
+ * hidden), so the tab is positioned absolutely against the root. It is pulled
+ * out to the viewport's left edge (the same full-bleed maths the banner uses)
+ * and nudged in by --ystip-tab-offset, so it floats in the normally-empty left
+ * margin beside the content rather than at the boxed container edge
+ * (REQUIREMENTS.md §2, "far-left page edge"). It carries the current tip's
+ * scheme — the same custom properties the banner would use when expanded.
  */
 .ystip-tab {
 	position: absolute;
-	top: 0;
-	left: 0;
+	top: var(--ystip-tab-offset);
+	left: calc(var(--ystip-tab-offset) - var(--ystip-bleed-x));
 	z-index: 20;
 	width: auto;
 	min-width: var(--ystip-control-size);
 	padding: 0 0.45rem;
-	border-radius: 0 var(--ystip-radius) var(--ystip-radius) 0;
+	border-radius: var(--ystip-radius);
 	background: linear-gradient(
 		90deg,
 		var(--ystip-grad-left) 0%,
@@ -320,11 +345,12 @@
 @media (max-width: 480px) {
 	.ystip {
 		--ystip-control-size: 1.75rem;
+		--ystip-gutter-x: 0.5rem;
 	}
 
 	.ystip-banner {
 		gap: 0.25rem;
-		padding: 0.35rem 0.5rem;
+		padding-block: 0.35rem;
 		font-size: 0.9rem;
 	}
 }
