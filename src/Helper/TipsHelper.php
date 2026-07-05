@@ -40,7 +40,7 @@ class TipsHelper
      * Exact format required for the category from/to window bounds.
      *
      * @var    string
-     * @since  0.2.0
+     * @since  0.1.0
      */
     private const DATE_FORMAT = 'Y-m-d H:i:s';
 
@@ -49,9 +49,21 @@ class TipsHelper
      * ever reach CSS custom properties (REQUIREMENTS.md §3, data validation).
      *
      * @var    string
-     * @since  0.2.0
+     * @since  0.1.0
      */
     private const COLOR_PATTERN = '/^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/';
+
+    /**
+     * Maximum size of the data file that will be read (bytes). The file is read
+     * and JSON-decoded on every render that includes the module; a generous cap
+     * (a tip file is plain text and never approaches this) fails closed against
+     * a data path accidentally or maliciously pointed at a large file under the
+     * site root (code review p7 v1, JSON size finding).
+     *
+     * @var    integer
+     * @since  0.1.0
+     */
+    private const MAX_FILE_BYTES = 512 * 1024;
 
     /**
      * Default teal color scheme [text, gradient-left, -middle, -right]
@@ -62,7 +74,7 @@ class TipsHelper
      * identically (code review p3 v3, finding 1).
      *
      * @var    string[]
-     * @since  0.2.0
+     * @since  0.1.0
      */
     private const DEFAULT_COLOR = ['#FFFFFF', '#0b4f6c', '#14789f', '#1d94b8'];
 
@@ -70,7 +82,7 @@ class TipsHelper
      * Whether the module log channel has been registered.
      *
      * @var    boolean
-     * @since  0.2.0
+     * @since  0.1.0
      */
     private static bool $loggerRegistered = false;
 
@@ -134,7 +146,7 @@ class TipsHelper
      *
      * @return  \DateTimeZone
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function getSiteTimezone(): \DateTimeZone
     {
@@ -155,7 +167,7 @@ class TipsHelper
      *
      * @return  string|null
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function resolveDataFilePath(string $configured): ?string
     {
@@ -190,14 +202,32 @@ class TipsHelper
      *
      * @return  array|null
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function loadCategories(string $filePath): ?array
     {
-        $raw = @file_get_contents($filePath);
+        $size = @filesize($filePath);
+
+        if ($size !== false && $size > self::MAX_FILE_BYTES) {
+            $this->log(
+                'Data file exceeds the ' . self::MAX_FILE_BYTES . '-byte limit (' . $size . '), refusing: ' . $filePath
+            );
+
+            return null;
+        }
+
+        // Read at most one byte past the limit as defence in depth (guards the
+        // case where filesize() is unavailable, e.g. a stream wrapper).
+        $raw = @file_get_contents($filePath, false, null, 0, self::MAX_FILE_BYTES + 1);
 
         if ($raw === false) {
             $this->log('Data file exists but could not be read: ' . $filePath);
+
+            return null;
+        }
+
+        if (\strlen($raw) > self::MAX_FILE_BYTES) {
+            $this->log('Data file exceeds the ' . self::MAX_FILE_BYTES . '-byte limit, refusing: ' . $filePath);
 
             return null;
         }
@@ -214,7 +244,12 @@ class TipsHelper
             return null;
         }
 
-        if (!\is_array($data) || !isset($data['categories']) || !\is_array($data['categories'])) {
+        if (
+            !\is_array($data)
+            || !isset($data['categories'])
+            || !\is_array($data['categories'])
+            || !array_is_list($data['categories'])
+        ) {
             $this->log('Data file must be an object with a "categories" array: ' . $filePath);
 
             return null;
@@ -236,7 +271,7 @@ class TipsHelper
      * @return  array  List of ['html' => string, 'color' => string[]] entries
      *                 (color is the validated scheme or DEFAULT_COLOR).
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function buildVisibleList(array $categories, \DateTimeImmutable $now, \DateTimeZone $timezone): array
     {
@@ -282,7 +317,12 @@ class TipsHelper
 
             // tips must be a non-empty array of non-empty strings; invalid
             // entries are skipped, a category left with no valid tips too.
-            if (!isset($category['tips']) || !\is_array($category['tips']) || $category['tips'] === []) {
+            if (
+                !isset($category['tips'])
+                || !\is_array($category['tips'])
+                || $category['tips'] === []
+                || !array_is_list($category['tips'])
+            ) {
                 $this->log($label . ' skipped: "tips" is required and must be a non-empty array.');
                 continue;
             }
@@ -359,7 +399,7 @@ class TipsHelper
      *
      * @return  \DateTimeImmutable|null
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function parseWindowBound(string $value, \DateTimeZone $timezone): ?\DateTimeImmutable
     {
@@ -384,7 +424,7 @@ class TipsHelper
      *
      * @return  string[]|null
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function validateColor($color, string $label): ?array
     {
@@ -424,7 +464,7 @@ class TipsHelper
      *
      * @return  string
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function sanitizeTipHtml(string $html): string
     {
@@ -475,7 +515,7 @@ class TipsHelper
      *
      * @return  string
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function serializeSanitized(\DOMNode $node): string
     {
@@ -518,7 +558,7 @@ class TipsHelper
      *
      * @return  boolean
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function isAllowedHref(string $href): bool
     {
@@ -543,7 +583,7 @@ class TipsHelper
      *
      * @return  string
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function computeFileFingerprint(string $filePath): string
     {
@@ -567,7 +607,7 @@ class TipsHelper
      *
      * @return  string
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function computeListFingerprint(array $tips): string
     {
@@ -584,7 +624,7 @@ class TipsHelper
      *
      * @return  string
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function computePeriod(string $cadence, \DateTimeImmutable $now): string
     {
@@ -605,7 +645,7 @@ class TipsHelper
      *
      * @return  void
      *
-     * @since   0.2.0
+     * @since   0.1.0
      */
     private function log(string $message, int $priority = Log::WARNING): void
     {

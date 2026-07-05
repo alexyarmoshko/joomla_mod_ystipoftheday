@@ -218,36 +218,70 @@
 	left: 50%;
 	transform: translate(-50%, -50%);
 	z-index: 1050;
-	width: min(92vw, 30rem);
-	max-height: 70vh;
-	overflow-y: auto;
-	/* Room at the top for the absolutely-positioned close button. */
-	padding: 2.25rem 1.5rem 1.25rem;
+	flex-direction: column;
+	width: min(92vw, 42.5rem);
+	max-height: 80vh;
+	overflow: hidden;
 	background: #ffffff;
 	color: #23303a;
 	border-radius: 0.6rem;
 	box-shadow: 0 0.75rem 2.5rem rgba(0, 0, 0, 0.35);
 }
 
+/*
+ * Visibility stays owned by the `hidden` attribute (toggled by JS): the popup
+ * is a flex column only while shown, so the `display` never fights `hidden`
+ * (a bare `display: flex` on the base rule would override the UA `hidden`
+ * rule and leak the popup onto the page). The fixed title bar keeps the
+ * heading in view while only the list below it scrolls.
+ */
+.ystip-popup:not([hidden]) {
+	display: flex;
+}
+
+/*
+ * Title bar: the module title (REQUIREMENTS.md §2 "show all" dialog) on the
+ * same ocean gradient as the banner, so it recolors with the current tip's
+ * scheme. Controls on it inherit the light text, matching the banner buttons.
+ */
+.ystip-popup-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex: 0 0 auto;
+	padding: 0.55rem 0.85rem;
+	color: var(--ystip-text);
+	background: linear-gradient(
+		90deg,
+		var(--ystip-grad-left) 0%,
+		var(--ystip-grad-mid) 50%,
+		var(--ystip-grad-right) 100%
+	);
+}
+
+.ystip-popup-title {
+	min-width: 0;
+	font-size: 1.05rem;
+	font-weight: 600;
+	line-height: 1.3;
+	overflow-wrap: break-word;
+}
+
 .ystip-popup-close {
-	position: absolute;
-	top: 0.5rem;
-	right: 0.5rem;
-	width: 1.75rem;
-	height: 1.75rem;
-	background: rgba(0, 0, 0, 0.08);
-	color: #23303a;
 	font-size: 1.3rem;
 }
 
 .ystip-popup-close:hover {
-	background: rgba(0, 0, 0, 0.16);
+	background: var(--ystip-control-bg-hover);
 }
 
 .ystip-popup-list {
+	flex: 1 1 auto;
+	overflow-y: auto;
 	list-style: none;
 	margin: 0;
-	padding: 0;
+	padding: 0.75rem;
 }
 
 .ystip-popup-item {

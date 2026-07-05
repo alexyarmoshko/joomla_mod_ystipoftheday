@@ -4,15 +4,15 @@
         <description>Shows a rotating tip of the day banner from a configurable JSON data file.</description>
         <element>mod_ystipoftheday</element>
         <type>module</type>
-        <version>0.2.0</version>
+        <version>0.1.0</version>
         <client>site</client>
         <downloads>
-            <downloadurl type="full" format="zip">https://github.com/alexyarmoshko/joomla_mod_ystipoftheday/releases/download/0.2.0/mod_ystipoftheday-v0-2-0.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://github.com/alexyarmoshko/joomla_mod_ystipoftheday/releases/download/0.1.0/mod_ystipoftheday-v0-1-0.zip</downloadurl>
         </downloads>
         <tags>
             <tag>stable</tag>
         </tags>
-        <sha256>05f981a8dfe76be17290c28e32e5f5fc9666536ec5b0ff859eee5e1b2ca8c25a</sha256>
+        <sha256>35f868e638989f99c233a50faa236343b87dafc453f1abf9c03db65e06374d25</sha256>
         <targetplatform name="joomla" version="((4\.4)|(5\.(0|1|2|3|4|5|6|7|8|9)))" />
     </update>
 </updates>

@@ -295,6 +295,55 @@ writeData($siteRoot, ['categories' => [['priority' => 0, 'tips' => ['Báidín <a
 $r = run();
 check('utf-8 preserved through DOM path', $r['tips'][0]['html'] === 'Báidín <a href="/x">Fheilimí</a> ⛵', json_encode($r['tips'][0]['html']));
 
+// --- 16. Oversized data file refused (code review p7 v1) ---------------------
+$bigTips = [];
+for ($i = 0; $i < 20000; $i++) {
+    $bigTips[] = 'padding tip number ' . $i . ' with some text to grow the file';
+}
+$bigPath = writeData($siteRoot, ['categories' => [['priority' => 0, 'tips' => $bigTips]]]);
+check('oversized file is >512KB', filesize($bigPath) > 512 * 1024, (string) filesize($bigPath));
+$r = run();
+check('oversized file -> empty + logged', $r['tips'] === [] && count(Log::$entries) === 1, implode(' | ', Log::$entries));
+check('oversized file log mentions limit', str_contains(Log::$entries[0] ?? '', 'limit'), Log::$entries[0] ?? '');
+
+// a file just under the limit still loads
+writeData($siteRoot, ['categories' => [['priority' => 0, 'tips' => ['small ok']]]]);
+$r = run();
+check('small file still loads', array_column($r['tips'], 'html') === ['small ok']);
+
+// --- 17. "array" fields must be JSON lists, not objects (code review p7 v1) ---
+// A non-zero / non-sequential key makes this a genuine JSON object, not a list.
+writeData($siteRoot, '{"categories":{"1":{"priority":0,"tips":["object categories"]}}}');
+$r = run();
+check('object-shaped categories -> empty + logged', $r['tips'] === [] && count(Log::$entries) === 1, implode(' | ', Log::$entries));
+
+writeData($siteRoot, '{"categories":[{"priority":0,"tips":{"1":"object tips"}}]}');
+$r = run();
+check('object-shaped tips -> category skipped', $r['tips'] === [] && count(Log::$entries) === 1, implode(' | ', Log::$entries));
+
+// a genuine list is still accepted
+writeData($siteRoot, '{"categories":[{"priority":0,"tips":["list tip"]}]}');
+$r = run();
+check('list-shaped categories/tips accepted', array_column($r['tips'], 'html') === ['list tip']);
+
+// --- 18. Path containment variants (code review p7 v1) -----------------------
+file_put_contents(dirname($siteRoot) . '/site_evil_sibling.json', json_encode(['categories' => [['priority' => 0, 'tips' => ['sibling']]]]));
+// A sibling directory sharing the root's name prefix must not be treated as inside.
+$r = run(['data_file' => '../site_evil_sibling.json']);
+check('sibling-prefix path refused', $r['tips'] === [] && count(Log::$entries) === 1, implode(' | ', Log::$entries));
+
+// Backslash traversal (Windows-style separators are normalized to '/'). The
+// target file exists (outside.json above), so an empty result here proves the
+// containment *refusal* fired — not silent missing-file behaviour.
+$r = run(['data_file' => '..\\outside.json']);
+check('backslash traversal refused + logged', $r['tips'] === [] && count(Log::$entries) === 1, implode(' | ', Log::$entries));
+
+// Deep traversal to an existing file two levels above the root — again the file
+// exists, so refusal (not a missing file) is what empties the result.
+file_put_contents(dirname(dirname($siteRoot)) . '/evil_up2.json', json_encode(['categories' => [['priority' => 0, 'tips' => ['up two']]]]));
+$r = run(['data_file' => '../../evil_up2.json']);
+check('deep traversal to existing outside file refused + logged', $r['tips'] === [] && count(Log::$entries) === 1, implode(' | ', Log::$entries));
+
 // --- 15. Shipped sample file loads cleanly ------------------------------------
 copy(dirname(__DIR__) . '/media/data/tips.sample.json', $siteRoot . '/media/mod_ystipoftheday/data/tips.json');
 clearstatcache();

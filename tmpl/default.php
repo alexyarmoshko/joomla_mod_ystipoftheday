@@ -32,7 +32,16 @@ $moduleClassSfx = htmlspecialchars($params->get('moduleclass_sfx', ''), ENT_QUOT
 $moduleId       = (int) $module->id;
 $rootId         = 'ystip-' . $moduleId;
 $popupId        = 'ystip-popup-' . $moduleId;
+$popupTitleId   = 'ystip-popup-title-' . $moduleId;
 $optionsJson    = $options ?? [];
+
+// The "show all" popup carries a title bar; its text is the module title, so it
+// is configurable per instance without a dedicated field. Fall back to the
+// "Show all tips" label when the instance has no title set.
+$popupTitleRaw = trim((string) ($module->title ?? ''));
+$popupTitle    = $popupTitleRaw !== ''
+    ? htmlspecialchars($popupTitleRaw, ENT_QUOTES, 'UTF-8')
+    : $escAttr('MOD_YSTIPOFTHEDAY_SHOWALL');
 
 // Tip HTML is sanitized server-side by TipsHelper per the REQUIREMENTS.md §3
 // contract before it reaches this template; it is emitted as-is here.
@@ -120,10 +129,13 @@ $styleVars  = sprintf(
 	</button>
 
 	<div class="ystip-popup" id="<?php echo $popupId; ?>" role="dialog" aria-modal="false" hidden
-		aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_SHOWALL'); ?>">
-		<button type="button" class="ystip-popup-close"
-			title="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_CLOSE'); ?>"
-			aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_CLOSE'); ?>">&times;</button>
+		aria-labelledby="<?php echo $popupTitleId; ?>">
+		<div class="ystip-popup-head">
+			<span class="ystip-popup-title" id="<?php echo $popupTitleId; ?>"><?php echo $popupTitle; ?></span>
+			<button type="button" class="ystip-popup-close"
+				title="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_CLOSE'); ?>"
+				aria-label="<?php echo $escAttr('MOD_YSTIPOFTHEDAY_CLOSE'); ?>">&times;</button>
+		</div>
 		<ul class="ystip-popup-list">
 			<?php foreach ($tipsData as $i => $tip) : ?>
 				<li class="ystip-popup-item<?php echo $i === 0 ? ' ystip-current' : ''; ?>" data-ystip-idx="<?php echo $i; ?>">
