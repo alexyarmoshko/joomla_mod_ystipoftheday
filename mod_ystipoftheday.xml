@@ -90,6 +90,6 @@
 		</fields>
 	</config>
 	<updateservers>
-		<server type="extension" name="Yak Shaver Tip of the Day Updates">https://raw.githubusercontent.com/alexyarmoshko/joomla_mod_ystipoftheday/refs/heads/main/mod_ystipoftheday.update.xml</server>
+		<server type="extension" name="Yak Shaver Tip of the Day Updates">https://raw.githubusercontent.com/alexyarmoshko/joomla_update_system/refs/heads/main/manifests/mod_ystipoftheday.update.xml</server>
 	</updateservers>
 </extension>

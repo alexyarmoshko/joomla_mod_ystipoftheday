@@ -9,6 +9,7 @@ Thumbs.db
 .playwright-mcp/
 mockups/
 installation/
+build/
 docs/sample_data/
 AGENTS.md
 CLAUDE.md
