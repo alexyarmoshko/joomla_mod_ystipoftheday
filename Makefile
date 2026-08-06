@@ -1,6 +1,7 @@
-# Reproducible packaging for mod_ystipoftheday.
-# Adopted from ys_toolbox src/joomla_release_workflow/Makefile.template;
-# the workflow, and why it is shaped this way, is in that repo's docs/release_workflow.md.
+# Reproducible packaging for mod_ystipoftheday: the ZIP bytes depend only on the
+# packaged files and one timestamp, never on the machine that built it, so a release
+# can be rebuilt from its tag and still hash to the sha256 its update descriptor
+# claims. The workflow and its rationale are in README.md, section "Building".
 
 SHELL := /bin/sh
 

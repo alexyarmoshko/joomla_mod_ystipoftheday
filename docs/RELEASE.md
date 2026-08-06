@@ -1,6 +1,6 @@
 # Release Notes
 
-Module/product changes only, one section per version, newest first. Documentation and planning history live in [execution_plan_changelog.md](execution_plan_changelog.md).
+Module/product changes only, one section per version, newest first.
 
 ## v0.1.0 — 2026-07-05
 

@@ -1,7 +1,7 @@
 # Yak Shaver Tip of the Day (mod_ystipoftheday) — Requirements
 
 Status: **planning** (exploration completed 2026-07-03).
-Original concept: [idea.md](idea.md). Selected visual design: **Ocean Banner** (see §2).
+Selected visual design: **Ocean Banner** (see §2).
 
 ## 1. Overview
 

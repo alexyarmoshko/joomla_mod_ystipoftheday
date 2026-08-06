@@ -2,7 +2,7 @@
 
 A Joomla 5.x site module that displays one configurable safety or club tip at a time as a horizontal full-width strip, intended to sit between the breadcrumbs line and the main content. Tips rotate on a daily/weekly cadence, support priority-ordered categories with per-category color schemes (e.g. red/orange for warnings), and can be collapsed by the user to a minimal tab.
 
-**Status: released — v0.1.0.** All phases complete: the module loads/validates/sanitizes a JSON data file (PHP), rotates client-side with localStorage state (daily/weekly cadence advance, collapse/expand, show-all popup, change-driven reset, no-flash initial paint), and ships the full Ocean Banner front end. Verified by unit, server-E2E, and browser-E2E test layers. See the [execution plan](docs/execution_plan.md) and [release notes](docs/RELEASE.md).
+**Status: released — v0.1.0.** All phases complete: the module loads/validates/sanitizes a JSON data file (PHP), rotates client-side with localStorage state (daily/weekly cadence advance, collapse/expand, show-all popup, change-driven reset, no-flash initial paint), and ships the full Ocean Banner front end. Verified by unit, server-E2E, and browser-E2E test layers. See the [release notes](docs/RELEASE.md).
 
 ## Requirements
 
@@ -52,15 +52,13 @@ One caveat on that claim: packages are deflated (`ZIP_LEVEL=9`), so the compress
 
 What ships is one explicit list (`PACKAGE_FILES` in the [Makefile](Makefile)) — never a directory, so a stray file cannot be published by accident. The trade is that a new module file is **silently left out** until it is added to that list; the build only fails the other way round, when a listed file is missing. Check `make info` after adding one.
 
-To cut a release: bump `<version>` in `mod_ystipoftheday.xml` and in `mod_ystipoftheday.update.xml`, add the section to [docs/RELEASE.md](docs/RELEASE.md), commit, then `make release && make dist_release`. Upload **that exact ZIP** as the release asset, then publish the generated `installation/release/mod_ystipoftheday.update.xml` to the update-server repository — in that order, since a descriptor published before its asset announces a download that 404s.
+To cut a release: bump `<version>` in `mod_ystipoftheday.xml` and in `mod_ystipoftheday.update.xml`, add the section to [docs/RELEASE.md](docs/RELEASE.md), commit, then `make release && make dist_release`. Upload **that exact ZIP** as the release asset, then publish the generated `installation/release/mod_ystipoftheday.update.xml` at the location the manifest's `<updateservers>` entry points to — currently [joomla_update_system](https://github.com/alexyarmoshko/joomla_update_system), as `manifests/mod_ystipoftheday.update.xml` — in that order, since a descriptor published before its asset announces a download that 404s.
 
 The tracked `mod_ystipoftheday.update.xml` is a **template**: its `<sha256>` is a 64-zero placeholder and the build refuses to run without it. The real checksum only exists once the package is built, so the published descriptor is a build artifact and is never committed here.
 
 ## Documentation
 
-- [docs/idea.md](docs/idea.md) — the original concept.
 - [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) — the selected design (Ocean Banner), data format, rotation/collapse behavior, and all decisions (every open question is resolved).
-- [docs/execution_plan.md](docs/execution_plan.md) — phased plan towards the installable Joomla module ([changelog](docs/execution_plan_changelog.md)).
 
 The module's input format (priority categories, visibility windows, color schemes) is specified in REQUIREMENTS.md §3; a sample data file ships with the module and installs as `media/mod_ystipoftheday/data/tips.sample.json`.
 
