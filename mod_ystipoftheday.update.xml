@@ -4,7 +4,7 @@
         <description>Shows a rotating tip of the day banner from a configurable JSON data file.</description>
         <element>mod_ystipoftheday</element>
         <type>module</type>
-        <version>0.1.0</version>
+        <version>0.1.1</version>
         <client>site</client>
         <downloads>
             <downloadurl type="full" format="zip">https://github.com/alexyarmoshko/joomla_mod_ystipoftheday/releases/download/0.1.0/mod_ystipoftheday-v0-1-0.zip</downloadurl>
